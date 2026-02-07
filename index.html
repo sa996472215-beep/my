@@ -1,0 +1,2549 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>⏰ تطبيق التذكير المتكامل</title>
+<meta name="theme-color" content="#667eea">
+<link rel="manifest" href="#manifest-placeholder">
+<style>
+:root{
+--bg:linear-gradient(135deg,#667eea,#764ba2);
+--card:#ffffff;
+--text:#000;
+--accent:#4CAF50;
+--danger:#f44336;
+--warning:#ff9800;
+--info:#2196F3;
+--primary:#667eea;
+--success:#4CAF50;
+--upcoming:#4CAF50;   /* أخضر للمواعيد البعيدة */
+--soon:#ff9800;       /* أصفر للمواعيد القريبة */
+--overdue:#f44336;    /* أحمر للمواعيد المتأخرة */
+}
+.dark{
+--bg:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+--card:#1e1e1e;
+--text:#fff;
+}
+body{
+margin:0;
+font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+background:var(--bg);
+color:var(--text);
+direction:rtl;
+min-height:100vh;
+padding:0;
+box-sizing:border-box;
+transition:background 0.3s ease;
+overflow-x:hidden;
+position:relative;
+}
+/* ============================================
+شريط التبويبات - محسن بالكامل مع تمرير سلس
+============================================ */
+.topbar{
+background:rgba(0,0,0,.25);
+color:white;
+padding:12px 15px;
+text-align:center;
+font-size:18px;
+font-weight:600;
+position:sticky !important;
+top:0 !important;
+box-shadow:0 2px 15px rgba(0,0,0,.3);
+z-index:1000 !important;
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:10px;
+flex-wrap:wrap;
+width:100%;
+backdrop-filter:blur(10px);
+-webkit-backdrop-filter:blur(10px);
+transition:all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+will-change: background, box-shadow;
+}
+.toggle{
+background:#000;
+border:none;
+width:38px;
+height:38px;
+border-radius:50%;
+color:#fff;
+cursor:pointer;
+transition:all 0.3s ease;
+font-size:18px;
+display:flex;
+align-items:center;
+justify-content:center;
+flex-shrink:0;
+}
+.toggle:hover{
+transform:rotate(180deg);
+background:#333;
+}
+.tab-container{
+display:flex;
+gap:6px;
+flex-wrap:nowrap;
+justify-content:flex-start;
+min-width:0;
+flex:1;
+overflow-x:auto;
+overflow-y:hidden;
+padding:5px 0;
+scrollbar-width:thin;
+scrollbar-color:rgba(255,255,255,0.3) transparent;
+-webkit-overflow-scrolling:touch;
+margin:0 -5px;
+touch-action: pan-x;
+}
+.tab-container::-webkit-scrollbar{
+height:6px;
+}
+.tab-container::-webkit-scrollbar-thumb{
+background:rgba(255,255,255,0.4);
+border-radius:10px;
+transition:background 0.3s ease;
+}
+.tab-container::-webkit-scrollbar-thumb:hover{
+background:rgba(255,255,255,0.6);
+}
+.tab-container::-webkit-scrollbar-track{
+background:transparent;
+}
+.tab-btn{
+background:rgba(255,255,255,0.15);
+border:none;
+color:white;
+padding:10px 16px;
+border-radius:12px;
+font-size:14px;
+font-weight:600;
+cursor:pointer;
+transition:all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+white-space:nowrap;
+min-width:90px;
+flex-shrink:0;
+position:relative;
+overflow:hidden;
+box-shadow:0 2px 8px rgba(0,0,0,0.1);
+}
+.tab-btn::after{
+content:'';
+position:absolute;
+bottom:0;
+left:0;
+width:0;
+height:3px;
+background:white;
+transition:width 0.3s ease;
+}
+.tab-btn.active{
+background:rgba(255,255,255,0.35);
+transform:translateY(-2px);
+box-shadow:0 4px 12px rgba(0,0,0,0.2);
+}
+.tab-btn.active::after{
+width:100%;
+}
+.tab-btn:hover:not(.active){
+background:rgba(255,255,255,0.25);
+transform:translateY(-1px);
+box-shadow:0 3px 10px rgba(0,0,0,0.15);
+}
+/* ============================================
+التعديلات الأساسية - تحسين التمرير وثبات الشريط
+============================================ */
+.content-wrapper {
+min-height: 100vh;
+display: flex;
+flex-direction: column;
+box-sizing: border-box;
+}
+.main-content {
+flex: 1;
+padding-top: 80px !important; /* ارتفاع الشريط + مسافة إضافية */
+padding-bottom: 30px;
+box-sizing: border-box;
+}
+.page {
+padding-top: 20px !important;
+padding-bottom: 30px !important;
+min-height: calc(100vh - 110px) !important;
+box-sizing: border-box;
+}
+.container{
+max-width:420px;
+margin:20px auto;
+background:var(--card);
+padding:20px;
+border-radius:18px;
+box-shadow:0 10px 30px rgba(0,0,0,.4);
+transition:all 0.3s ease;
+width:95%;
+box-sizing:border-box;
+margin-top:10px;
+}
+.field{
+margin-bottom:15px;
+}
+.field label{
+display:block;
+font-size:15px;
+margin-bottom:6px;
+font-weight:600;
+color:var(--text);
+}
+input,textarea,select,button{
+width:100%;
+margin:0;
+padding:12px;
+border-radius:12px;
+border:1px solid #ccc;
+font-size:15px;
+box-sizing:border-box;
+font-family:inherit;
+}
+input:focus,textarea:focus,select:focus{
+outline:none;
+border-color:var(--accent);
+box-shadow:0 0 0 3px rgba(76, 175, 80, 0.2);
+}
+button{
+background:var(--accent);
+color:white;
+cursor:pointer;
+transition:.3s;
+margin-top:10px;
+border:none;
+font-weight:600;
+font-size:16px;
+padding:14px;
+}
+button:hover{transform:scale(1.03); box-shadow:0 4px 15px rgba(0,0,0,.2)}
+.record{
+background:var(--info);
+margin-top:0;
+}
+.record:hover{
+transform:scale(1.03);
+}
+.item{
+background:rgba(0,0,0,.05);
+padding:14px;
+border-radius:12px;
+margin-top:12px;
+display:flex;
+align-items:flex-start;
+justify-content:space-between;
+transition:all 0.3s ease;
+position:relative;
+border-left:4px solid var(--accent);
+}
+.item:hover{
+transform:translateX(5px);
+box-shadow:0 3px 12px rgba(0,0,0,.15);
+}
+.dark .item{background:rgba(255,255,255,.08)}
+.item.done{
+opacity:0.6;
+background:rgba(76, 175, 80, 0.1);
+}
+.item.upcoming {
+border-left-color: var(--upcoming);
+}
+.item.soon {
+border-left-color: var(--soon);
+}
+.item.overdue {
+border-left-color: var(--overdue);
+animation: pulse 2s infinite;
+}
+@keyframes pulse {
+0% { box-shadow: 0 0 0 0 rgba(244, 67, 54, 0.4); }
+70% { box-shadow: 0 0 0 8px rgba(244, 67, 54, 0); }
+100% { box-shadow: 0 0 0 0 rgba(244, 67, 54, 0); }
+}
+.delete, .edit, .done-btn, .snooze-btn{
+border:none;
+padding:6px 10px;
+color:white;
+border-radius:8px;
+cursor:pointer;
+transition:all 0.2s;
+font-size:16px;
+min-width:36px;
+margin-left:5px;
+display:flex;
+align-items:center;
+justify-content:center;
+gap:5px;
+}
+.delete{
+background:var(--danger);
+}
+.delete:hover{
+background:#d32f2f;
+transform:scale(1.1);
+}
+.edit{
+background:var(--warning);
+}
+.edit:hover{
+background:#e65100;
+transform:scale(1.1);
+}
+.done-btn{
+background:var(--success);
+}
+.done-btn:hover{
+background:#2e7d32;
+transform:scale(1.1);
+}
+.snooze-btn{
+background:var(--info);
+}
+.snooze-btn:hover{
+background:#0d47a1;
+transform:scale(1.1);
+}
+.time-display{
+color:#666;
+font-size:13px;
+margin-top:4px;
+}
+.dark .time-display{
+color:#aaa;
+}
+.alert{
+padding:12px;
+border-radius:10px;
+margin:10px 0;
+font-size:14px;
+text-align:center;
+font-weight:500;
+animation:slideIn 0.3s ease;
+}
+@keyframes slideIn{
+from{transform:translateY(-20px); opacity:0}
+to{transform:translateY(0); opacity:1}
+}
+.alert-success{
+background:rgba(76, 175, 80, 0.2);
+color:#2e7d32;
+border:1px solid #4CAF50;
+}
+.alert-warning{
+background:rgba(255, 152, 0, 0.2);
+color:#e65100;
+border:1px solid #ff9800;
+}
+.alert-error{
+background:rgba(244, 67, 54, 0.2);
+color:#c62828;
+border:1px solid #f44336;
+}
+.recording{
+background:#f44336;
+animation: pulse 1.5s infinite;
+}
+.ringtones-grid{
+display:grid;
+grid-template-columns:repeat(auto-fill, minmax(120px, 1fr));
+gap:12px;
+margin-top:10px;
+}
+.ringtone-item{
+background:rgba(0,0,0,.05);
+border-radius:12px;
+padding:15px 10px;
+text-align:center;
+cursor:pointer;
+transition:all 0.3s;
+border:2px solid transparent;
+display:flex;
+flex-direction:column;
+align-items:center;
+min-height:100px;
+}
+.dark .ringtone-item{
+background:rgba(255,255,255,.08);
+}
+.ringtone-item:hover{
+transform:scale(1.03);
+background:rgba(76,175,80,.1);
+}
+.ringtone-item.selected{
+border-color:var(--accent);
+background:rgba(76,175,80,.15);
+transform:scale(1.05);
+box-shadow:0 0 0 2px var(--accent);
+}
+.ringtone-item i{
+font-size:28px;
+margin-bottom:8px;
+}
+.ringtone-item span{
+font-size:13px;
+font-weight:600;
+margin-top:5px;
+display:block;
+min-height:24px;
+}
+.preview-btn{
+background:var(--info);
+color:white;
+border:none;
+padding:4px 10px;
+border-radius:20px;
+font-size:14px;
+margin-top:5px;
+cursor:pointer;
+transition:all 0.2s;
+}
+.preview-btn:hover{
+transform:scale(1.1);
+background:#1976d2;
+}
+.record-section{
+background:rgba(33,150,243,0.1);
+padding:15px;
+border-radius:12px;
+margin-top:15px;
+}
+.record-section h4{
+margin:0 0 10px 0;
+font-size:16px;
+color:var(--info);
+text-align:center;
+}
+.or-divider{
+text-align:center;
+margin:20px 0;
+position:relative;
+}
+.or-divider::before{
+content:'أو';
+background:var(--card);
+padding:0 15px;
+position:relative;
+z-index:1;
+font-weight:700;
+color:#666;
+font-size:16px;
+}
+.or-divider::after{
+content:'';
+position:absolute;
+top:50%;
+left:0;
+right:0;
+height:1px;
+background:#ddd;
+z-index:0;
+}
+.stats{
+display:flex;
+justify-content:space-around;
+margin:15px 0;
+padding:12px;
+background:rgba(0,0,0,.05);
+border-radius:10px;
+font-size:14px;
+font-weight:600;
+flex-wrap:wrap;
+gap:10px;
+}
+.dark .stats{
+background:rgba(255,255,255,.08);
+}
+.empty-state{
+text-align:center;
+padding:40px 20px;
+color:#999;
+}
+.empty-state i{
+font-size:48px;
+display:block;
+margin-bottom:15px;
+}
+.empty-state p{
+font-size:16px;
+margin:0;
+}
+/* تأثيرات الانتقال للصفحات - مُحسّنة */
+.page{
+display:none;
+animation:fadeIn 0.4s ease;
+box-sizing:border-box;
+position:relative;
+will-change:opacity, transform;
+}
+@keyframes fadeIn{
+from{opacity:0; transform:translateY(10px)}
+to{opacity:1; transform:translateY(0)}
+}
+@keyframes fadeOut{
+from{opacity:1; transform:translateY(0)}
+to{opacity:0; transform:translateY(-10px)}
+}
+.page.active{
+display:block;
+}
+/* Timer & Stopwatch Styles */
+.timer-container {
+text-align: center;
+padding: 15px;
+}
+.timer-display {
+font-size: 64px;
+font-weight: bold;
+margin: 20px 0;
+color: var(--primary);
+font-family: 'Courier New', monospace;
+text-shadow: 0 2px 5px rgba(0,0,0,0.2);
+letter-spacing: -2px;
+}
+.timer-controls {
+display: flex;
+gap: 10px;
+margin: 25px 0;
+justify-content: center;
+flex-wrap:wrap;
+}
+.timer-inputs {
+display: flex;
+justify-content: center;
+gap: 10px;
+margin: 20px 0;
+flex-wrap:wrap;
+}
+.timer-input-group {
+text-align: center;
+min-width:80px;
+}
+.timer-input-group input {
+width: 70px;
+text-align: center;
+font-size: 20px;
+padding: 8px;
+}
+.timer-input-group label {
+display: block;
+margin-top: 8px;
+font-weight: 500;
+font-size:14px;
+}
+.timer-btn {
+padding: 14px 20px;
+border-radius: 50px;
+font-size: 16px;
+font-weight: bold;
+border: none;
+cursor: pointer;
+transition: all 0.3s ease;
+min-width: 110px;
+white-space:nowrap;
+}
+.timer-btn.start {
+background: var(--accent);
+color: white;
+}
+.timer-btn.pause {
+background: var(--warning);
+color: white;
+}
+.timer-btn.reset {
+background: var(--danger);
+color: white;
+}
+.timer-btn:hover {
+transform: scale(1.05);
+box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+}
+.timer-btn:disabled {
+opacity: 0.6;
+cursor: not-allowed;
+transform: none;
+}
+.alarm-active {
+animation: pulse 1s infinite;
+box-shadow: 0 0 20px rgba(244, 67, 54, 0.7) !important;
+}
+.stopwatch-display {
+font-size: 72px;
+font-weight: bold;
+margin: 20px 0;
+color: var(--primary);
+font-family: 'Courier New', monospace;
+text-shadow: 0 2px 5px rgba(0,0,0,0.2);
+}
+.stopwatch-controls {
+display: flex;
+gap: 15px;
+margin: 25px 0;
+justify-content: center;
+flex-wrap:wrap;
+}
+.laps-container {
+margin-top: 30px;
+max-height: 200px;
+overflow-y: auto;
+border-top: 1px solid #eee;
+padding-top: 15px;
+}
+.lap-item {
+padding: 10px;
+border-bottom: 1px solid #f0f0f0;
+display: flex;
+justify-content: space-between;
+}
+.lap-time {
+font-weight: bold;
+color: var(--primary);
+}
+/* Search and Filter Styles */
+.search-container {
+margin:15px 0;
+position:relative;
+}
+.search-container input {
+padding-left:40px;
+background:var(--card);
+border:1px solid #ddd;
+width:100%;
+}
+.search-container i {
+position:absolute;
+left:15px;
+top:50%;
+transform:translateY(-50%);
+color:#888;
+font-size:18px;
+}
+.filter-container {
+display:flex;
+gap:10px;
+margin:15px 0;
+flex-wrap:wrap;
+justify-content:space-between;
+}
+.filter-btn {
+background:rgba(0,0,0,0.05);
+border:1px solid #ddd;
+padding:8px 15px;
+border-radius:20px;
+cursor:pointer;
+transition:all 0.3s;
+font-size:14px;
+flex:1;
+min-width:80px;
+text-align:center;
+}
+.filter-btn.active, .filter-btn:hover {
+background:var(--accent);
+color:white;
+border-color:var(--accent);
+}
+.sort-container {
+display:flex;
+gap:10px;
+margin:15px 0;
+flex-wrap:wrap;
+}
+.sort-btn {
+background:rgba(0,0,0,0.05);
+border:1px solid #ddd;
+padding:8px 15px;
+border-radius:20px;
+cursor:pointer;
+transition:all 0.3s;
+font-size:14px;
+flex:1;
+min-width:80px;
+text-align:center;
+}
+.sort-btn.active, .sort-btn:hover {
+background:var(--primary);
+color:white;
+border-color:var(--primary);
+}
+/* Category Badges */
+.category-badge {
+display:inline-block;
+padding:3px 8px;
+border-radius:12px;
+font-size:12px;
+font-weight:bold;
+margin-top:5px;
+text-transform:uppercase;
+}
+.category-work { background:rgba(33,150,243,0.2); color:#1976d2; }
+.category-study { background:rgba(156,39,176,0.2); color:#9c27b0; }
+.category-health { background:rgba(76,175,80,0.2); color:#388e3c; }
+.category-other { background:rgba(158,158,158,0.2); color:#616161; }
+/* Smart Suggestion */
+.suggestion-box {
+background:rgba(255,235,59,0.2);
+border-left:4px solid #ffc107;
+padding:12px;
+border-radius:8px;
+margin:15px 0;
+display:none;
+}
+.suggestion-box.active {
+display:block;
+animation:slideIn 0.3s ease;
+}
+.suggestion-btn {
+background:var(--warning);
+color:white;
+border:none;
+padding:5px 10px;
+border-radius:15px;
+font-size:14px;
+cursor:pointer;
+margin-top:8px;
+display:inline-block;
+}
+/* Snooze Modal */
+.snooze-modal {
+display:none;
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.7);
+z-index:1000;
+justify-content:center;
+align-items:center;
+}
+.snooze-content {
+background:var(--card);
+border-radius:18px;
+padding:30px;
+max-width:400px;
+width:90%;
+text-align:center;
+box-shadow:0 10px 30px rgba(0,0,0,.4);
+}
+.snooze-options {
+display:grid;
+grid-template-columns:repeat(2, 1fr);
+gap:15px;
+margin:25px 0;
+}
+.snooze-btn-large {
+background:var(--primary);
+color:white;
+border:none;
+padding:15px;
+border-radius:12px;
+font-size:16px;
+font-weight:bold;
+cursor:pointer;
+transition:all 0.3s;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+gap:5px;
+}
+.snooze-btn-large:hover {
+transform:scale(1.05);
+box-shadow:0 4px 15px rgba(0,0,0,.2);
+}
+.snooze-btn-large.cancel {
+background:#999;
+}
+/* Export/Import Buttons */
+.export-import {
+display:flex;
+gap:10px;
+margin:20px 0;
+flex-wrap:wrap;
+}
+.export-import button {
+flex:1;
+min-width:120px;
+margin-top:0;
+padding:10px;
+font-size:14px;
+}
+/* Vibration Animation */
+.vibrating {
+animation: vibrate 0.1s linear infinite;
+}
+@keyframes vibrate {
+0% { transform: translateX(0); }
+25% { transform: translateX(-2px); }
+50% { transform: translateX(0); }
+75% { transform: translateX(2px); }
+100% { transform: translateX(0); }
+}
+/* Notification Permission Banner */
+.permission-banner {
+background:var(--warning);
+color:white;
+padding:15px;
+text-align:center;
+position:fixed;
+bottom:20px;
+left:50%;
+transform:translateX(-50%);
+border-radius:12px;
+box-shadow:0 4px 15px rgba(0,0,0,.3);
+z-index:1000;
+max-width:90%;
+display:none;
+}
+.permission-banner.active {
+display:block;
+animation:slideIn 0.3s ease;
+}
+.permission-btn {
+background:white;
+color:var(--warning);
+border:none;
+padding:8px 15px;
+border-radius:20px;
+font-weight:bold;
+margin-top:10px;
+cursor:pointer;
+}
+/* PWA Install Banner */
+.install-banner {
+background:var(--primary);
+color:white;
+padding:15px;
+text-align:center;
+position:fixed;
+bottom:20px;
+left:50%;
+transform:translateX(-50%);
+border-radius:12px;
+box-shadow:0 4px 15px rgba(0,0,0,.3);
+z-index:1000;
+max-width:90%;
+display:none;
+}
+.install-banner.active {
+display:block;
+animation:slideIn 0.3s ease;
+}
+.install-btn {
+background:white;
+color:var(--primary);
+border:none;
+padding:8px 15px;
+border-radius:20px;
+font-weight:bold;
+margin-top:10px;
+cursor:pointer;
+}
+/* تحسينات للهاتف */
+@media (max-width:480px){
+.topbar{
+padding:8px 10px;
+gap:8px;
+font-size:16px;
+}
+.tab-btn{
+min-width:75px;
+padding:8px 12px;
+font-size:13px;
+border-radius:10px;
+}
+.toggle{
+width:34px;
+height:34px;
+font-size:16px;
+}
+.tab-container{
+gap:4px;
+}
+.timer-display, .stopwatch-display {
+font-size: 42px;
+letter-spacing: -1px;
+}
+.timer-inputs {
+flex-direction: row;
+justify-content: space-around;
+width:100%;
+}
+.timer-input-group {
+min-width:70px;
+}
+.timer-input-group input {
+width: 60px;
+font-size: 18px;
+}
+.timer-btn {
+padding: 12px 15px;
+min-width: 90px;
+font-size: 14px;
+}
+.stopwatch-controls .timer-btn {
+min-width: 85px;
+padding: 10px 15px;
+font-size: 14px;
+}
+.stats span {
+font-size:13px;
+}
+.page {
+min-height:auto;
+padding-top:70px;
+padding-bottom:20px;
+}
+.snooze-options {
+grid-template-columns:1fr;
+}
+.filter-container, .sort-container {
+flex-direction:column;
+}
+.filter-btn, .sort-btn {
+width:100%;
+}
+}
+/* تحسينات للشاشات الكبيرة */
+@media (min-width:768px){
+.tab-btn{
+min-width:110px;
+padding:10px 18px;
+font-size:15px;
+}
+.topbar{
+padding:15px 20px;
+}
+}
+/* إصلاح التمرير */
+html, body {
+height: 100%;
+overflow-x: hidden;
+}
+body {
+overflow-y: auto;
+-webkit-overflow-scrolling: touch;
+}
+/* Service Worker Status */
+.sw-status {
+text-align:center;
+padding:10px;
+font-size:14px;
+margin-top:10px;
+border-radius:8px;
+}
+.sw-active {
+background:rgba(76, 175, 80, 0.15);
+color:#2e7d32;
+border:1px solid #4CAF50;
+}
+.sw-inactive {
+background:rgba(244, 67, 54, 0.15);
+color:#c62828;
+border:1px solid #f44336;
+}
+</style>
+</head>
+<body>
+<div class="content-wrapper">
+<div class="topbar">
+<button class="toggle" id="modeBtn" onclick="toggleMode()">🌙</button>
+<div class="tab-container" id="tabContainer">
+<button class="tab-btn active" id="tabAdd" onclick="switchTab('add')">➕ إضافة</button>
+<button class="tab-btn" id="tabList" onclick="switchTab('list')">📋 المواعيد</button>
+<button class="tab-btn" id="tabTimer" onclick="switchTab('timer')">⏱ منبه سريع</button>
+<button class="tab-btn" id="tabStopwatch" onclick="switchTab('stopwatch')">⏱️ ساعة إيقاف</button>
+</div>
+<div style="width:38px;"></div>
+</div>
+<div class="main-content">
+<!-- صفحة الإضافة -->
+<div class="page active" id="pageAdd">
+<div class="container">
+<div id="messageContainer"></div>
+<div class="suggestion-box" id="suggestionBox">
+<strong>💡 اقتراح ذكي:</strong>
+<p>تم اكتشاف "صلاة العصر" - هل تريد تعيين الوقت تلقائيًا؟</p>
+<button class="suggestion-btn" onclick="applyPrayerTime()">نعم، عيّن وقت صلاة العصر (3:30 عصرًا)</button>
+</div>
+<div class="field">
+<label>📌 اسم الموعد</label>
+<input id="title" placeholder="ادخل اسم الموعد" maxlength="100" oninput="checkSmartSuggestions(this.value)" autofocus>
+</div>
+<div class="field">
+<label>📅 التاريخ</label>
+<input type="date" id="date" min="">
+</div>
+<div class="field">
+<label>⏰ الوقت</label>
+<input type="time" id="time" min="">
+</div>
+<div class="field">
+<label>📂 التصنيف</label>
+<select id="category">
+<option value="other">أخرى</option>
+<option value="work">💼 عمل</option>
+<option value="study">📚 دراسة</option>
+<option value="health">💪 صحة</option>
+</select>
+</div>
+<div class="field">
+<label>🔁 التكرار</label>
+<select id="repeat">
+<option value="none">بدون تكرار</option>
+<option value="daily">يومي</option>
+<option value="weekly">أسبوعي</option>
+<option value="daily-except-friday">يومي ما عدا الجمعة</option>
+<option value="monthly-10th">كل شهر يوم 10</option>
+</select>
+</div>
+<div class="field">
+<label>🎵 اختر نغمة المنبه</label>
+<div class="ringtones-grid" id="ringtonesGrid">
+<!-- سيتم تحميل النغمات تلقائياً -->
+</div>
+<div class="or-divider"></div>
+<button onclick="document.getElementById('sound').click()" style="background:#9c27b0;margin-top:0;">
+📱 اختيار من ملفات جهازي
+</button>
+<input type="file" id="sound" accept="audio/*" style="display:none;" onchange="handleFileSelect(this)">
+</div>
+<div class="record-section">
+<h4>🎙 أو سجل تذكيرك الصوتي</h4>
+<button class="record" id="recordBtn" onclick="toggleRecord(this)">🎙 اضغط للتسجيل (10 ثوانٍ كحد أقصى)</button>
+</div>
+<div class="field">
+<label>📝 الملاحظات</label>
+<textarea id="note" placeholder="اكتب ملاحظاتك هنا (اختياري)" rows="3"></textarea>
+</div>
+<button class="main-btn" id="addUpdateBtn" onclick="addOrUpdateReminder()">➕ إضافة الموعد</button>
+</div>
+</div>
+<!-- صفحة المواعيد -->
+<div class="page" id="pageList">
+<div class="container">
+<div class="search-container">
+<i>🔍</i>
+<input type="text" id="searchInput" placeholder="ابحث عن موعد..." onkeyup="filterReminders()">
+</div>
+<div class="filter-container">
+<button class="filter-btn active" onclick="setFilter('all')">الكل</button>
+<button class="filter-btn" onclick="setFilter('pending')">المتبقية</button>
+<button class="filter-btn" onclick="setFilter('completed')">المكتملة</button>
+<button class="filter-btn" onclick="setFilter('today')">اليوم</button>
+</div>
+<div class="sort-container">
+<button class="sort-btn active" onclick="setSort('time')">⏰ حسب الوقت</button>
+<button class="sort-btn" onclick="setSort('title')">أبجدي</button>
+<button class="sort-btn" onclick="setSort('category')">📂 التصنيف</button>
+</div>
+<div class="export-import">
+<button style="background:#2196F3;" onclick="exportReminders()">📤 تصدير</button>
+<button style="background:#9c27b0;" onclick="document.getElementById('importFile').click()">📥 استيراد</button>
+<input type="file" id="importFile" accept=".json" style="display:none;" onchange="importReminders(this)">
+</div>
+<div class="stats" id="stats">
+<span>المواعيد: <strong id="totalReminders">0</strong></span>
+<span>المكتملة: <strong id="completedReminders">0</strong></span>
+<span>المتبقية: <strong id="pendingReminders">0</strong></span>
+</div>
+<div id="list"></div>
+<div class="sw-status" id="swStatus">
+<span>⚙️ جاري تهيئة نظام الإشعارات...</span>
+</div>
+</div>
+</div>
+<!-- صفحة المنبه السريع -->
+<div class="page" id="pageTimer">
+<div class="container">
+<h2 style="text-align:center; margin-bottom:10px; font-size:24px;">⏱ منبه عد تنازلي</h2>
+<p style="text-align:center; color:#666; margin-bottom:25px; font-size:15px;">اضبط الوقت واضغط ابدأ لتنبيهك بعد المدة المحددة</p>
+<div class="timer-inputs">
+<div class="timer-input-group">
+<input type="number" id="timerHours" min="0" max="23" value="0" placeholder="ساعة">
+<label>ساعة</label>
+</div>
+<div class="timer-input-group">
+<input type="number" id="timerMinutes" min="0" max="59" value="1" placeholder="دقيقة">
+<label>دقيقة</label>
+</div>
+<div class="timer-input-group">
+<input type="number" id="timerSeconds" min="0" max="59" value="0" placeholder="ثانية">
+<label>ثانية</label>
+</div>
+</div>
+<div class="timer-display" id="timerDisplay">00:01:00</div>
+<div class="timer-controls">
+<button class="timer-btn start" id="timerStartBtn" onclick="startTimer()">▶️ ابدأ</button>
+<button class="timer-btn pause" id="timerPauseBtn" onclick="pauseTimer()" disabled>⏸️ إيقاف مؤقت</button>
+<button class="timer-btn reset" id="timerResetBtn" onclick="resetTimer()">⏹️ إعادة</button>
+</div>
+<div style="margin-top:25px; padding:15px; background:rgba(76,175,80,0.1); border-radius:12px; text-align:center;">
+<strong>ملاحظة:</strong> تأكد من فتح صوت الجهاز وتمكين الإشعارات
+</div>
+</div>
+</div>
+<!-- صفحة ساعة الإيقاف -->
+<div class="page" id="pageStopwatch">
+<div class="container">
+<h2 style="text-align:center; margin-bottom:10px; font-size:24px;">⏱️ ساعة الإيقاف</h2>
+<p style="text-align:center; color:#666; margin-bottom:25px; font-size:15px;">لحساب الوقت المنقضي أو ضبط منبه بعد مدة محددة</p>
+<div class="stopwatch-display" id="stopwatchDisplay">00:00:00.00</div>
+<div class="timer-controls">
+<button class="timer-btn start" id="stopwatchStartBtn" onclick="startStopwatch()">▶️ ابدأ</button>
+<button class="timer-btn pause" id="stopwatchPauseBtn" onclick="pauseStopwatch()" disabled>⏸️ إيقاف مؤقت</button>
+<button class="timer-btn reset" id="stopwatchResetBtn" onclick="resetStopwatch()">⏹️ إعادة</button>
+<button class="timer-btn" style="background:#9c27b0;" id="stopwatchLapBtn" onclick="lapStopwatch()" disabled>📌 لفّة</button>
+</div>
+<div class="timer-controls" style="margin-top:10px;">
+<button class="timer-btn" style="background:#2196F3; min-width:180px;" onclick="setTimerFromStopwatch()">
+🎯 استخدم الوقت الحالي كمنبه
+</button>
+</div>
+<div class="laps-container" id="lapsContainer">
+<!-- لفات الإيقاف ستظهر هنا -->
+</div>
+<div style="margin-top:25px; padding:15px; background:rgba(33,150,243,0.1); border-radius:12px; text-align:center;">
+<strong>ملاحظة:</strong> يمكنك استخدام زر "استخدم الوقت الحالي كمنبه"
+</div>
+</div>
+</div>
+</div>
+<!-- نافذة الغفوة -->
+<div class="snooze-modal" id="snoozeModal">
+<div class="snooze-content">
+<h2 style="margin-top:0;">⏰ غفوة المنبه</h2>
+<p id="snoozeReminderTitle" style="font-weight:bold; margin-bottom:20px;"></p>
+<div class="snooze-options">
+<button class="snooze-btn-large" onclick="snoozeReminder(5)">
+<span>5 دقائق</span>
+<span>☕</span>
+</button>
+<button class="snooze-btn-large" onclick="snoozeReminder(10)">
+<span>10 دقائق</span>
+<span>😴</span>
+</button>
+<button class="snooze-btn-large" onclick="snoozeReminder(15)">
+<span>15 دقيقة</span>
+<span>💤</span>
+</button>
+<button class="snooze-btn-large cancel" onclick="closeSnoozeModal()">
+<span>إلغاء</span>
+<span>❌</span>
+</button>
+</div>
+</div>
+</div>
+<!-- بنر طلب صلاحية الإشعارات -->
+<div class="permission-banner" id="permissionBanner">
+<strong>🔔 نريد إرسال إشعارات لك!</strong>
+<p>لتفعيل التنبيهات حتى عند إغلاق التطبيق، يرجى السماح بالإشعارات</p>
+<button class="permission-btn" onclick="requestNotificationPermission()">السماح بالإشعارات</button>
+</div>
+<!-- بنر تثبيت التطبيق -->
+<div class="install-banner" id="installBanner">
+<strong>📱 تثبيت التطبيق!</strong>
+<p>للحصول على أفضل تجربة، قم بتثبيت التطبيق على جهازك لاستقبال الإشعارات حتى عند الإغلاق</p>
+<button class="install-btn" onclick="installApp()">تثبيت التطبيق</button>
+</div>
+</div>
+<script>
+// ============================================
+// المتغيرات العامة (محدثة)
+// ============================================
+let reminders = [];
+let mode = localStorage.getItem("mode");
+let recorder, chunks = [], recordedAudio = null, recording = false;
+let selectedRingtone = null;
+let isTabActive = true;
+let isCheckingMissed = false;
+let previewAudio = null;
+let timerInterval = null;
+let timerRemaining = 60000;
+let isTimerRunning = false;
+let stopwatchInterval = null;
+let stopwatchStartTime = 0;
+let stopwatchElapsedTime = 0;
+let isStopwatchRunning = false;
+let laps = [];
+let audioContext = null;
+let db = null;
+let currentFilter = 'all';
+let currentSort = 'time';
+let editingReminderId = null;
+let snoozingReminder = null;
+let speechSynthesis = null;
+let swRegistration = null;
+let deferredPrompt = null;
+let notificationPermissionRequested = localStorage.getItem('notificationPermissionRequested') === 'true';
+let currentActiveTab = 'add'; // تتبع التبويب النشط
+let touchStartX = 0;
+let touchEndX = 0;
+// ============================================
+// تهيئة الوضع الليلي
+// ============================================
+if(mode === "dark"){
+document.body.classList.add("dark");
+modeBtn.textContent = "☀";
+}
+// ============================================
+// دالة تنسيق الوقت محليًا
+// ============================================
+function formatLocalDateTime(date) {
+return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+.toISOString()
+.slice(0, 16);
+}
+// ============================================
+// دالة تحويل التاريخ إلى نص عربي
+// ============================================
+function formatDateArabic(date) {
+const options = {
+weekday: 'long',
+year: 'numeric',
+month: 'long',
+day: 'numeric',
+hour: '2-digit',
+minute: '2-digit'
+};
+return date.toLocaleDateString('ar-EG', options);
+}
+// ============================================
+// دالة إظهار رسالة
+// ============================================
+function showMessage(text, type = 'success') {
+if (previewAudio) {
+if (previewAudio.stop) previewAudio.stop();
+previewAudio = null;
+}
+const alertClass = {
+'success': 'alert-success',
+'warning': 'alert-warning',
+'error': 'alert-error'
+};
+const messageDiv = document.createElement('div');
+messageDiv.className = `alert ${alertClass[type]}`;
+messageDiv.innerHTML = text;
+messageContainer.innerHTML = '';
+messageContainer.appendChild(messageDiv);
+setTimeout(() => {
+messageContainer.innerHTML = '';
+}, 5000);
+}
+// ============================================
+// تبديل الوضع الليلي/النهاري
+// ============================================
+function toggleMode() {
+document.body.classList.toggle("dark");
+const isDark = document.body.classList.contains("dark");
+modeBtn.textContent = isDark ? "☀" : "🌙";
+localStorage.setItem("mode", isDark ? "dark" : "light");
+}
+// ============================================
+// تبديل الصفحات مع تأثيرات انتقال محسنة
+// ============================================
+function switchTab(tab) {
+if (currentActiveTab === tab) return;
+if (previewAudio) {
+if (previewAudio.stop) previewAudio.stop();
+previewAudio = null;
+}
+if (isTimerRunning && tab !== 'timer') {
+pauseTimer();
+}
+if (isStopwatchRunning && tab !== 'stopwatch') {
+pauseStopwatch();
+}
+// إضافة تأثير fade out للصفحة الحالية
+const currentPage = document.querySelector('.page.active');
+if (currentPage) {
+currentPage.style.animation = 'fadeOut 0.3s ease';
+setTimeout(() => {
+currentPage.classList.remove('active');
+}, 300);
+}
+// تبديل الأزرار
+document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+// إظهار الصفحة الجديدة
+setTimeout(() => {
+document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+if (tab === 'add') {
+document.getElementById('pageAdd').classList.add('active');
+document.getElementById('tabAdd').classList.add('active');
+resetForm();
+} else if (tab === 'list') {
+document.getElementById('pageList').classList.add('active');
+document.getElementById('tabList').classList.add('active');
+show();
+} else if (tab === 'timer') {
+document.getElementById('pageTimer').classList.add('active');
+document.getElementById('tabTimer').classList.add('active');
+updateTimerDisplay();
+} else if (tab === 'stopwatch') {
+document.getElementById('pageStopwatch').classList.add('active');
+document.getElementById('tabStopwatch').classList.add('active');
+updateStopwatchDisplay();
+}
+currentActiveTab = tab;
+// التمرير التلقائي للتبويب النشط
+setTimeout(() => {
+const activeTab = document.querySelector('.tab-btn.active');
+if (activeTab) {
+activeTab.scrollIntoView({
+behavior: 'smooth',
+inline: 'center',
+block: 'nearest'
+});
+}
+}, 100);
+}, 300);
+}
+// ============================================
+// دعم السحب للتبديل بين الصفحات (Touch Swipe)
+// ============================================
+function initSwipeGestures() {
+const pages = document.querySelectorAll('.page');
+pages.forEach(page => {
+page.addEventListener('touchstart', handleTouchStart, { passive: true });
+page.addEventListener('touchend', handleTouchEnd, { passive: true });
+});
+}
+function handleTouchStart(e) {
+touchStartX = e.changedTouches[0].screenX;
+}
+function handleTouchEnd(e) {
+touchEndX = e.changedTouches[0].screenX;
+handleSwipe();
+}
+function handleSwipe() {
+const swipeThreshold = 50;
+const tabs = ['add', 'list', 'timer', 'stopwatch'];
+const currentIndex = tabs.indexOf(currentActiveTab);
+if (touchEndX < touchStartX - swipeThreshold && currentIndex < tabs.length - 1) {
+// سحب لليسار - الانتقال للتالي
+switchTab(tabs[currentIndex + 1]);
+}
+if (touchEndX > touchStartX + swipeThreshold && currentIndex > 0) {
+// سحب لليمين - الانتقال للسابق
+switchTab(tabs[currentIndex - 1]);
+}
+}
+// ============================================
+// تحسين التمرير السلس لشريط التبويبات
+// ============================================
+function initTabScrolling() {
+const tabContainer = document.getElementById('tabContainer');
+const tabBtns = document.querySelectorAll('.tab-btn');
+// التمرير السلس عند النقر على التبويبات
+tabBtns.forEach(btn => {
+btn.addEventListener('click', function() {
+setTimeout(() => {
+this.scrollIntoView({
+behavior: 'smooth',
+inline: 'center',
+block: 'nearest'
+});
+}, 50);
+});
+});
+// إضافة دعم السحب لشريط التبويبات بالماوس
+let isDragging = false;
+let startX, scrollLeft;
+tabContainer.addEventListener('mousedown', (e) => {
+isDragging = true;
+startX = e.pageX - tabContainer.offsetLeft;
+scrollLeft = tabContainer.scrollLeft;
+tabContainer.style.cursor = 'grabbing';
+});
+tabContainer.addEventListener('mouseleave', () => {
+isDragging = false;
+tabContainer.style.cursor = 'grab';
+});
+tabContainer.addEventListener('mouseup', () => {
+isDragging = false;
+tabContainer.style.cursor = 'grab';
+});
+tabContainer.addEventListener('mousemove', (e) => {
+if (!isDragging) return;
+e.preventDefault();
+const x = e.pageX - tabContainer.offsetLeft;
+const walk = (x - startX) * 2;
+tabContainer.scrollLeft = scrollLeft - walk;
+});
+}
+// ============================================
+// تأثير تغيير لون الشريط عند التمرير
+// ============================================
+window.addEventListener('scroll', function() {
+const topbar = document.querySelector('.topbar');
+if (window.scrollY > 50) {
+topbar.style.background = 'rgba(0,0,0,.4)';
+topbar.style.boxShadow = '0 4px 20px rgba(0,0,0,.4)';
+} else {
+topbar.style.background = 'rgba(0,0,0,.25)';
+topbar.style.boxShadow = '0 2px 15px rgba(0,0,0,.3)';
+}
+});
+// ============================================
+// إعادة تعيين نموذج الإضافة
+// ============================================
+function resetForm() {
+titleInput.value = "";
+noteInput.value = "";
+soundInput.value = "";
+recordedAudio = null;
+selectedRingtone = null;
+recordBtn.innerText = "🎙 اضغط للتسجيل (10 ثوانٍ كحد أقصى)";
+recordBtn.classList.remove('recording');
+editingReminderId = null;
+addUpdateBtn.textContent = "➕ إضافة الموعد";
+addUpdateBtn.className = "main-btn";
+categorySelect.value = "other";
+document.querySelectorAll('.ringtone-item').forEach(item => {
+item.classList.remove('selected');
+});
+const nowDate = new Date();
+nowDate.setMinutes(nowDate.getMinutes() + 1);
+const year = nowDate.getFullYear();
+const month = String(nowDate.getMonth() + 1).padStart(2, '0');
+const day = String(nowDate.getDate()).padStart(2, '0');
+const hours = String(nowDate.getHours()).padStart(2, '0');
+const minutes = String(nowDate.getMinutes()).padStart(2, '0');
+dateInput.value = `${year}-${month}-${day}`;
+timeInput.value = `${hours}:${minutes}`;
+updateMinTime();
+suggestionBox.classList.remove('active');
+}
+// ============================================
+// التحقق من الاقتراحات الذكية
+// ============================================
+function checkSmartSuggestions(title) {
+const lowerTitle = title.toLowerCase();
+if (lowerTitle.includes("صلاة العصر") || lowerTitle.includes("صلاة عصر") || lowerTitle.includes("العصر")) {
+suggestionBox.classList.add('active');
+} else {
+suggestionBox.classList.remove('active');
+}
+}
+// ============================================
+// تطبيق وقت صلاة العصر
+// ============================================
+function applyPrayerTime() {
+const now = new Date();
+const today = new Date();
+today.setHours(15, 30, 0, 0); // 3:30 PM
+if (now > today) {
+today.setDate(today.getDate() + 1);
+}
+const year = today.getFullYear();
+const month = String(today.getMonth() + 1).padStart(2, '0');
+const day = String(today.getDate()).padStart(2, '0');
+const hours = String(today.getHours()).padStart(2, '0');
+const minutes = String(today.getMinutes()).padStart(2, '0');
+dateInput.value = `${year}-${month}-${day}`;
+timeInput.value = `${hours}:${minutes}`;
+suggestionBox.classList.remove('active');
+showMessage("✓ تم تعيين وقت صلاة العصر تلقائيًا", 'success');
+}
+// ============================================
+// دالة قراءة ملف
+// ============================================
+function readFile(file) {
+return new Promise((resolve, reject) => {
+if (!file) {
+resolve(null);
+return;
+}
+const reader = new FileReader();
+reader.onload = () => resolve(reader.result);
+reader.onerror = reject;
+reader.readAsDataURL(file);
+});
+}
+// ============================================
+// معالجة اختيار ملف من الجهاز
+// ============================================
+function handleFileSelect(input) {
+if (input.files && input.files[0]) {
+const file = input.files[0];
+if (file.size > 2 * 1024 * 1024) { // 2MB
+showMessage("⚠️ حجم الملف كبير جدًا (الحد الأقصى 2MB)", 'error');
+input.value = '';
+return;
+}
+readFile(file).then(data => {
+selectedRingtone = data;
+document.querySelectorAll('.ringtone-item').forEach(item => {
+item.classList.remove('selected');
+});
+showMessage(`✓ تم اختيار الملف: ${file.name.substring(0, 20)}${file.name.length > 20 ? '...' : ''}`, 'success');
+}).catch(e => {
+console.error("خطأ في قراءة الملف:", e);
+showMessage("⚠️ خطأ في قراءة ملف الصوت", 'error');
+});
+}
+}
+// ============================================
+// تشغيل معاينة النغمة
+// ============================================
+function playPreview(soundConfig, element) {
+if (previewAudio) {
+if (previewAudio.stop) previewAudio.stop();
+previewAudio = null;
+}
+try {
+if (typeof soundConfig === 'string' && soundConfig.startsWith('data:')) {
+previewAudio = new Audio(soundConfig);
+previewAudio.volume = 0.7;
+previewAudio.play();
+const btn = element.querySelector('.preview-btn');
+const originalText = btn.innerHTML;
+btn.innerHTML = '⏸️';
+previewAudio.onended = () => {
+btn.innerHTML = originalText;
+previewAudio = null;
+};
+previewAudio.onerror = () => {
+btn.innerHTML = originalText;
+previewAudio = null;
+console.error("فشل تشغيل النغمة");
+showMessage("❌ فشل تشغيل النغمة. جرب نغمة أخرى.", 'error');
+playFallbackSound();
+};
+} else {
+previewAudio = playSound(soundConfig, 0.3);
+const btn = element.querySelector('.preview-btn');
+const originalText = btn.innerHTML;
+btn.innerHTML = '⏸️';
+setTimeout(() => {
+btn.innerHTML = originalText;
+if (previewAudio && previewAudio.stop) previewAudio.stop();
+previewAudio = null;
+}, (soundConfig.duration || 0.3) * 1000 + 200);
+}
+} catch (e) {
+console.error("خطأ في تشغيل المعاينة:", e);
+showMessage("❌ فشل تشغيل النغمة", 'error');
+playFallbackSound();
+}
+}
+// ============================================
+// اختيار نغمة من النغمات الافتراضية
+// ============================================
+function selectRingtone(element, soundConfig) {
+if (previewAudio) {
+if (previewAudio.stop) previewAudio.stop();
+previewAudio = null;
+}
+document.querySelectorAll('.ringtone-item').forEach(item => {
+item.classList.remove('selected');
+});
+element.classList.add('selected');
+selectedRingtone = soundConfig;
+showMessage("✓ تم اختيار النغمة: " + element.querySelector('span').textContent, 'success');
+}
+// ============================================
+// تحميل النغمات الافتراضية
+// ============================================
+function loadDefaultRingtones() {
+const ringtonesGrid = document.getElementById("ringtonesGrid");
+ringtonesGrid.innerHTML = '';
+const defaultRingtones = [
+{ name: "جرس كلاسيكي", icon: "🔔", type: "beep", freq: 800, duration: 0.3 },
+{ name: "تنبيه لطيف", icon: "🎵", type: "beep", freq: 600, duration: 0.5 },
+{ name: "نقرات مائية", icon: "💧", type: "double-beep", freq: 700, duration: 0.2 },
+{ name: "جرس باب", icon: "🚪", type: "triple-beep", freq: 500, duration: 0.15 },
+{ name: "إشعاع ناعم", icon: "✨", type: "sweep", startFreq: 400, endFreq: 800, duration: 0.4 },
+{ name: "نقرة إيجابية", icon: "🔘", type: "click", freq: 900, duration: 0.1 },
+{ name: "تنبيه قصير", icon: "🔊", type: "beep", freq: 1000, duration: 0.2 },
+{ name: "نغمة هاتف", icon: "📱", type: "ring", freq: 650, duration: 1.0 }
+];
+defaultRingtones.forEach((ringtone, index) => {
+const item = document.createElement('div');
+item.className = 'ringtone-item';
+item.innerHTML = `
+<i>${ringtone.icon}</i>
+<span>${ringtone.name}</span>
+<button class="preview-btn">▶️ استماع</button>
+`;
+item.querySelector('.preview-btn').addEventListener('click', (e) => {
+e.stopPropagation();
+playPreview(ringtone, item);
+});
+item.addEventListener('click', () => selectRingtone(item, ringtone));
+ringtonesGrid.appendChild(item);
+});
+}
+// ============================================
+// تبديل التسجيل الصوتي
+// ============================================
+async function toggleRecord(btn) {
+try {
+if (!navigator.mediaDevices || !window.MediaRecorder) {
+showMessage("متصفحك لا يدعم تسجيل الصوت", 'error');
+return;
+}
+if (!recording) {
+const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+recorder = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus' });
+recorder.start();
+chunks = [];
+recorder.ondataavailable = e => chunks.push(e.data);
+recording = true;
+btn.innerText = "⏹ إيقاف التسجيل (جارٍ التسجيل...)";
+btn.classList.add('recording');
+showMessage("🎤 يتم التسجيل... (10 ثوانٍ كحد أقصى)", 'success');
+setTimeout(() => {
+if (recording) {
+recorder.stop();
+handleRecordingStop();
+}
+}, 10000);
+} else {
+recorder.stop();
+handleRecordingStop();
+}
+} catch (err) {
+console.error("خطأ في التسجيل:", err);
+showMessage("❌ خطأ في التسجيل: " + (err.name === 'NotAllowedError' ? "يرجى منح صلاحية الميكروفون" : err.message || "غير معروف"), 'error');
+recording = false;
+recordBtn.innerText = "🎙 اضغط للتسجيل (10 ثوانٍ كحد أقصى)";
+recordBtn.classList.remove('recording');
+if (recorder && recorder.stream) {
+recorder.stream.getTracks().forEach(track => track.stop());
+}
+}
+}
+function handleRecordingStop() {
+recorder.onstop = async () => {
+const blob = new Blob(chunks, { type: "audio/webm;codecs=opus" });
+if (blob.size > 500 * 1024) { // 500 KB
+showMessage("⚠️ التسجيل كبير جدًا (الحد الأقصى 500KB). سيتم استخدام النغمة الافتراضية.", 'warning');
+recordedAudio = null;
+selectedRingtone = null;
+} else {
+const reader = new FileReader();
+reader.onload = () => {
+recordedAudio = reader.result;
+selectedRingtone = null;
+document.querySelectorAll('.ringtone-item').forEach(item => {
+item.classList.remove('selected');
+});
+showMessage("✓ تم حفظ التسجيل بنجاح", 'success');
+};
+reader.readAsDataURL(blob);
+}
+recorder.stream.getTracks().forEach(track => track.stop());
+};
+recording = false;
+recordBtn.innerText = "🎙 اضغط للتسجيل (10 ثوانٍ كحد أقصى)";
+recordBtn.classList.remove('recording');
+}
+// ============================================
+// دوال الصوت والإشعارات (مختصرة للإيجاز - تبقى كما في الكود الأصلي)
+// ============================================
+function updateMinTime() {
+const now = new Date();
+const todayStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+if (dateInput.value === todayStr) {
+const currentHours = now.getHours().toString().padStart(2, '0');
+const currentMinutes = now.getMinutes().toString().padStart(2, '0');
+timeInput.min = `${currentHours}:${currentMinutes}`;
+} else {
+timeInput.min = "00:00";
+}
+}
+function getRepeatText(repeatValue) {
+const repeatTexts = {
+'none': '',
+'daily': 'يومي',
+'weekly': 'أسبوعي',
+'daily-except-friday': 'يومي ما عدا الجمعة',
+'monthly-10th': 'كل شهر يوم 10'
+};
+return repeatTexts[repeatValue] || '';
+}
+function initAudioContext() {
+if (!audioContext) {
+audioContext = new (window.AudioContext || window.webkitAudioContext)();
+}
+if (audioContext.state === 'suspended') {
+audioContext.resume();
+}
+}
+function playSound(soundConfig, volume = 0.8) {
+try {
+initAudioContext();
+if (typeof soundConfig === 'string' && soundConfig.startsWith('data:')) {
+const audio = new Audio(soundConfig);
+audio.volume = volume;
+audio.play().catch(e => console.log("فشل التشغيل:", e));
+return audio;
+}
+const oscillator = audioContext.createOscillator();
+const gainNode = audioContext.createGain();
+oscillator.connect(gainNode);
+gainNode.connect(audioContext.destination);
+switch(soundConfig.type) {
+case 'beep':
+oscillator.type = 'sine';
+oscillator.frequency.value = soundConfig.freq || 800;
+gainNode.gain.value = volume;
+oscillator.start();
+oscillator.stop(audioContext.currentTime + (soundConfig.duration || 0.3));
+break;
+default:
+oscillator.type = 'sine';
+oscillator.frequency.value = 800;
+gainNode.gain.value = volume;
+oscillator.start();
+oscillator.stop(audioContext.currentTime + 0.3);
+}
+const stopSound = () => {
+try { oscillator.stop(); } catch (e) {}
+};
+return { stop: stopSound };
+} catch (e) {
+console.error("فشل تشغيل الصوت:", e);
+return null;
+}
+}
+function playFallbackSound() {
+try {
+initAudioContext();
+const oscillator = audioContext.createOscillator();
+const gainNode = audioContext.createGain();
+oscillator.connect(gainNode);
+gainNode.connect(audioContext.destination);
+oscillator.type = 'sine';
+oscillator.frequency.value = 800;
+gainNode.gain.value = 0.2;
+oscillator.start();
+gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.5);
+oscillator.stop(audioContext.currentTime + 0.5);
+} catch (e) {
+console.error("فشل تشغيل النغمة الاحتياطية:", e);
+}
+}
+function speakReminder(text) {
+try {
+if ('speechSynthesis' in window) {
+window.speechSynthesis.cancel();
+const utterance = new SpeechSynthesisUtterance(`موعد جديد: ${text}`);
+utterance.lang = 'ar-SA';
+utterance.rate = 0.9;
+window.speechSynthesis.speak(utterance);
+}
+} catch (e) {
+console.error("فشل تشغيل الكلام:", e);
+}
+}
+function showAppNotification(title, options) {
+if (Notification.permission === 'granted') {
+try {
+const notification = new Notification(title, options);
+notification.onclick = function(event) {
+event.preventDefault();
+window.focus();
+this.close();
+};
+} catch (e) {
+console.error("فشل عرض الإشعار من الصفحة:", e);
+}
+}
+}
+// ============================================
+// دوال قاعدة البيانات (مختصرة - تبقى كما في الكود الأصلي)
+// ============================================
+function initDatabase() {
+return new Promise((resolve, reject) => {
+const request = indexedDB.open("ReminderDB", 5);
+request.onupgradeneeded = function(event) {
+db = event.target.result;
+if (!db.objectStoreNames.contains("reminders")) {
+const store = db.createObjectStore("reminders", { keyPath: "id" });
+store.createIndex("time", "time", { unique: false });
+}
+if (!db.objectStoreNames.contains("audio")) {
+const audioStore = db.createObjectStore("audio", { keyPath: "id" });
+audioStore.createIndex("reminderId", "reminderId", { unique: false });
+}
+if (!db.objectStoreNames.contains("scheduled")) {
+const scheduledStore = db.createObjectStore("scheduled", { keyPath: "id" });
+scheduledStore.createIndex("triggerTime", "triggerTime", { unique: false });
+}
+};
+request.onsuccess = function(event) {
+db = event.target.result;
+console.log("تم تهيئة قاعدة البيانات بنجاح");
+resolve(db);
+};
+request.onerror = function(event) {
+console.error("خطأ في فتح قاعدة البيانات:", event.target.error);
+reject(event.target.error);
+};
+});
+}
+async function saveReminderToDB(reminder) {
+return new Promise((resolve, reject) => {
+if (!db) { reject("قاعدة البيانات غير مهيأة"); return; }
+const transaction = db.transaction(["reminders"], "readwrite");
+const store = transaction.objectStore("reminders");
+const request = store.put(reminder);
+request.onsuccess = () => { console.log("تم حفظ الموعد بنجاح"); resolve(); };
+request.onerror = (event) => { console.error("خطأ في حفظ الموعد:", event.target.error); reject(event.target.error); };
+});
+}
+async function loadRemindersFromDB() {
+return new Promise((resolve, reject) => {
+if (!db) { reject("قاعدة البيانات غير مهيأة"); return; }
+const transaction = db.transaction(["reminders"], "readonly");
+const store = transaction.objectStore("reminders");
+const request = store.openCursor();
+const reminders = [];
+request.onsuccess = (event) => {
+const cursor = event.target.result;
+if (cursor) {
+reminders.push(cursor.value);
+cursor.continue();
+} else {
+resolve(reminders);
+}
+};
+request.onerror = (event) => {
+console.error("خطأ في تحميل المواعيد:", event.target.error);
+reject(event.target.error);
+};
+});
+}
+async function deleteReminderFromDB(id) {
+return new Promise((resolve, reject) => {
+if (!db) { reject("قاعدة البيانات غير مهيأة"); return; }
+const transaction = db.transaction(["reminders"], "readwrite");
+const store = transaction.objectStore("reminders");
+const deleteRequest = store.delete(id);
+deleteRequest.onsuccess = () => { console.log("تم حذف الموعد بنجاح"); resolve(); };
+deleteRequest.onerror = (event) => { console.error("خطأ في حذف الموعد:", event.target.error); reject(event.target.error); };
+});
+}
+// ============================================
+// دوال المواعيد (مختصرة - تبقى كما في الكود الأصلي)
+// ============================================
+async function show() {
+const now = new Date();
+let total = 0, completed = 0, pending = 0;
+let html = '';
+let filteredReminders = [...reminders];
+if (currentFilter === 'pending') {
+filteredReminders = filteredReminders.filter(r => !r.done && new Date(r.time) > now);
+} else if (currentFilter === 'completed') {
+filteredReminders = filteredReminders.filter(r => r.done || new Date(r.time) <= now);
+} else if (currentFilter === 'today') {
+const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+filteredReminders = filteredReminders.filter(r => {
+const reminderTime = new Date(r.time);
+return reminderTime >= todayStart && reminderTime < todayEnd;
+});
+}
+const searchTerm = searchInput.value.toLowerCase().trim();
+if (searchTerm) {
+filteredReminders = filteredReminders.filter(r =>
+r.title.toLowerCase().includes(searchTerm) ||
+(r.note && r.note.toLowerCase().includes(searchTerm)) ||
+(r.category && r.category.includes(searchTerm))
+);
+}
+const year = now.getFullYear();
+const month = String(now.getMonth() + 1).padStart(2, '0');
+const day = String(now.getDate()).padStart(2, '0');
+dateInput.min = `${year}-${month}-${day}`;
+if (!dateInput.value || dateInput.value < `${year}-${month}-${day}`) {
+dateInput.value = `${year}-${month}-${day}`;
+}
+updateMinTime();
+if (currentSort === 'time') {
+filteredReminders.sort((a, b) => new Date(a.time) - new Date(b.time));
+} else if (currentSort === 'title') {
+filteredReminders.sort((a, b) => a.title.localeCompare(b.title, 'ar'));
+} else if (currentSort === 'category') {
+filteredReminders.sort((a, b) => (a.category || 'other').localeCompare(b.category || 'other'));
+}
+for (const r of filteredReminders) {
+total++;
+const target = new Date(r.time);
+const isDone = r.done || now > target;
+if (isDone) completed++;
+else pending++;
+if (isTabActive && !r.done && now >= target) {
+r.done = true;
+if (r.sound) {
+try {
+initAudioContext();
+playSound(r.sound, 0.8);
+if (navigator.vibrate) navigator.vibrate([500, 200, 500]);
+speakReminder(r.title);
+} catch (e) {
+console.error("خطأ في تشغيل صوت المنبه:", e);
+playFallbackSound();
+}
+} else {
+playFallbackSound();
+}
+showAppNotification("⏰ " + r.title, {
+body: "موعدك الآن! " + (r.note ? "\n" + r.note : ""),
+icon: "https://cdn-icons-png.flaticon.com/512/2910/2910762.png",
+requireInteraction: true,
+silent: false
+});
+snoozingReminder = r;
+snoozeReminderTitle.textContent = r.title;
+document.getElementById('snoozeModal').style.display = 'flex';
+if (r.repeat !== "none") {
+const next = new Date(target);
+if (r.repeat === "daily") next.setDate(next.getDate() + 1);
+else if (r.repeat === "weekly") next.setDate(next.getDate() + 7);
+else if (r.repeat === "daily-except-friday") {
+next.setDate(next.getDate() + 1);
+if (next.getDay() === 5) next.setDate(next.getDate() + 1);
+} else if (r.repeat === "monthly-10th") {
+next.setMonth(next.getMonth() + 1);
+next.setDate(10);
+}
+r.time = formatLocalDateTime(next);
+r.done = false;
+}
+try { await saveReminderToDB(r); } catch (e) { console.error("خطأ في تحديث الموعد:", e); }
+}
+let timeStatus = 'upcoming';
+const timeDiff = target - now;
+if (timeDiff < 0 && !r.done) timeStatus = 'overdue';
+else if (timeDiff < 60 * 60 * 1000) timeStatus = 'soon';
+const categoryIcons = {'work': '💼','study': '📚','health': '💪','other': '📌'};
+const categoryNames = {'work': 'عمل','study': 'دراسة','health': 'صحة','other': 'أخرى'};
+html += `
+<div class="item ${r.done ? 'done' : timeStatus}">
+<div style="flex:1; min-width:0;">
+<div style="display:flex; align-items:center; gap:8px; margin-bottom:5px;">
+<span style="font-size:18px;">${categoryIcons[r.category] || '📌'}</span>
+<b>${r.title}</b>
+<span class="category-badge category-${r.category || 'other'}">${categoryNames[r.category] || 'أخرى'}</span>
+</div>
+<span class="time-display">⏰ ${formatDateArabic(target)}</span><br>
+${r.note ? `<span style="color:#666; font-size:13px;">📝 ${r.note}</span>` : ''}
+${r.repeat !== 'none' ? `<br><span style="color:#2196F3; font-size:12px;">🔁 ${getRepeatText(r.repeat)}</span>` : ''}
+</div>
+<div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px; min-width:80px;">
+${!r.done ? `<button class="snooze-btn" onclick="quickSnooze(${r.id}, 5)">+5دق</button>` : ''}
+${!r.done ? `<button class="done-btn" onclick="markAsDone(${r.id})">✓ تم</button>` : ''}
+<button class="edit" onclick="editReminder(${r.id})">✏️ تعديل</button>
+<button class="delete" onclick="del(${r.id})">🗑️ حذف</button>
+</div>
+</div>`;
+}
+if (html === '') {
+list.innerHTML = `
+<div class="empty-state">
+<i>📭</i>
+<p>${searchTerm ? 'لم يتم العثور على مواعيد' : 'لا توجد مواعيد حتى الآن'}</p>
+${!searchTerm ? `<button class="main-btn" onclick="switchTab('add')" style="background:var(--accent);color:white;border:none;padding:10px 20px;border-radius:10px;margin-top:15px;">
+➕ أضف موعدك الأول
+</button>` : ''}
+</div>`;
+} else {
+list.innerHTML = html;
+}
+document.getElementById('totalReminders').textContent = total;
+document.getElementById('completedReminders').textContent = completed;
+document.getElementById('pendingReminders').textContent = pending;
+}
+async function addOrUpdateReminder() {
+if (!titleInput.value.trim()) { showMessage("⚠️ يرجى إدخال اسم الموعد", 'error'); return; }
+if (!dateInput.value) { showMessage("⚠️ يرجى اختيار التاريخ", 'error'); return; }
+if (!timeInput.value) { showMessage("⚠️ يرجى اختيار الوقت", 'error'); return; }
+const now = new Date();
+const selectedDateTime = new Date(dateInput.value + "T" + timeInput.value);
+if (selectedDateTime <= now) { showMessage("⚠️ الوقت يجب أن يكون في المستقبل!", 'error'); return; }
+let audioData = recordedAudio || selectedRingtone || { name: "جرس كلاسيكي", type: "beep", freq: 800, duration: 0.3 };
+const category = categorySelect.value || 'other';
+const newReminder = {
+id: editingReminderId || Date.now(),
+title: titleInput.value.trim(),
+time: dateInput.value + "T" + timeInput.value,
+note: noteInput.value.trim(),
+sound: audioData,
+repeat: repeatSelect.value,
+category: category,
+done: false
+};
+try {
+await saveReminderToDB(newReminder);
+if (!editingReminderId) reminders.push(newReminder);
+else reminders = reminders.map(r => r.id === editingReminderId ? newReminder : r);
+showMessage("✓ تم " + (editingReminderId ? "تحديث" : "إضافة") + " الموعد بنجاح!", 'success');
+if (audioData) {
+try { initAudioContext(); playSound(audioData, 0.5); } catch (e) { playFallbackSound(); }
+}
+showAppNotification("📌 تذكير " + (editingReminderId ? "محدّث" : "جديد"), {
+body: `${titleInput.value} في ${timeInput.value}`,
+icon: "https://cdn-icons-png.flaticon.com/512/2910/2910762.png",
+requireInteraction: false,
+silent: true
+});
+resetForm();
+if (document.getElementById('pageList').classList.contains('active')) show();
+editingReminderId = null;
+} catch (e) {
+console.error("خطأ في الحفظ:", e);
+showMessage("❌ خطأ في الحفظ. يرجى المحاولة مرة أخرى.", 'error');
+}
+}
+async function editReminder(id) {
+const reminder = reminders.find(r => r.id === id);
+if (!reminder) return;
+titleInput.value = reminder.title;
+noteInput.value = reminder.note || '';
+repeatSelect.value = reminder.repeat || 'none';
+categorySelect.value = reminder.category || 'other';
+const dateTime = new Date(reminder.time);
+const year = dateTime.getFullYear();
+const month = String(dateTime.getMonth() + 1).padStart(2, '0');
+const day = String(dateTime.getDate()).padStart(2, '0');
+const hours = String(dateTime.getHours()).padStart(2, '0');
+const minutes = String(dateTime.getMinutes()).padStart(2, '0');
+dateInput.value = `${year}-${month}-${day}`;
+timeInput.value = `${hours}:${minutes}`;
+if (reminder.sound && typeof reminder.sound === 'object') {
+selectedRingtone = reminder.sound;
+recordedAudio = null;
+}
+editingReminderId = id;
+addUpdateBtn.textContent = "✏️ تحديث الموعد";
+switchTab('add');
+}
+async function del(id) {
+if (confirm("هل أنت متأكد من حذف هذا الموعد؟")) {
+try {
+await deleteReminderFromDB(id);
+reminders = reminders.filter(r => r.id !== id);
+showMessage("✓ تم حذف الموعد", 'success');
+if (document.getElementById('pageList').classList.contains('active')) show();
+} catch (e) {
+console.error("خطأ في الحذف:", e);
+showMessage("❌ خطأ في الحذف", 'error');
+}
+}
+}
+async function markAsDone(id) {
+const reminder = reminders.find(r => r.id === id);
+if (reminder) {
+reminder.done = true;
+try {
+await saveReminderToDB(reminder);
+showMessage("✓ تم تعليم الموعد كمنتهي", 'success');
+show();
+} catch (e) {
+console.error("خطأ في التحديث:", e);
+showMessage("❌ خطأ في التحديث", 'error');
+}
+}
+}
+async function quickSnooze(id, minutes) {
+const reminder = reminders.find(r => r.id === id);
+if (!reminder) return;
+const newTime = new Date(reminder.time);
+newTime.setMinutes(newTime.getMinutes() + minutes);
+reminder.time = formatLocalDateTime(newTime);
+reminder.done = false;
+try {
+await saveReminderToDB(reminder);
+showMessage(`⏰ تم تأجيل "${reminder.title}" لمدة ${minutes} دقائق`, 'success');
+show();
+} catch (e) {
+console.error("خطأ في التحديث:", e);
+showMessage("❌ خطأ في التحديث", 'error');
+}
+}
+async function checkMissedReminders() {
+if (isCheckingMissed) return;
+isCheckingMissed = true;
+const now = new Date();
+const lastCheck = localStorage.getItem("lastCheckTime");
+let missedCount = 0;
+if (lastCheck) {
+const lastCheckTime = new Date(lastCheck);
+for (const r of reminders) {
+if (!r.done) {
+const target = new Date(r.time);
+if (target > lastCheckTime && target <= now) {
+missedCount++;
+if (r.sound) {
+try { initAudioContext(); playSound(r.sound, 0.8); if (navigator.vibrate) navigator.vibrate([300, 200, 300]); speakReminder(r.title); } catch (e) { playFallbackSound(); }
+} else { playFallbackSound(); }
+showAppNotification("⏰ فاتك موعد!", {
+body: `فاتك موعد: ${r.title}\nكان مقررًا في: ${formatDateArabic(new Date(r.time))}`,
+icon: "https://cdn-icons-png.flaticon.com/512/2910/2910762.png",
+requireInteraction: true,
+silent: false
+});
+if (r.repeat !== "none") {
+const next = new Date(target);
+if (r.repeat === "daily") next.setDate(next.getDate() + 1);
+else if (r.repeat === "weekly") next.setDate(next.getDate() + 7);
+else if (r.repeat === "daily-except-friday") {
+next.setDate(next.getDate() + 1);
+if (next.getDay() === 5) next.setDate(next.getDate() + 1);
+} else if (r.repeat === "monthly-10th") {
+next.setMonth(next.getMonth() + 1);
+next.setDate(10);
+}
+r.time = formatLocalDateTime(next);
+r.done = false;
+} else { r.done = true; }
+try { await saveReminderToDB(r); } catch (e) { console.error("خطأ في تحديث الموعد:", e); }
+}
+}
+}
+if (missedCount > 0) {
+setTimeout(() => {
+alert(`⚠️ فاتك ${missedCount} موعد${missedCount > 1 ? 'ات' : ''} أثناء إغلاق التطبيق.\nتم تحديث المواعيد المتكررة تلقائيًا.`);
+}, 300);
+}
+}
+localStorage.setItem("lastCheckTime", now.toISOString());
+isCheckingMissed = false;
+show();
+}
+document.addEventListener('visibilitychange', () => {
+isTabActive = !document.hidden;
+if (isTabActive && !isCheckingMissed) setTimeout(checkMissedReminders, 500);
+});
+// ============================================
+// دوال المنبه السريع وساعة الإيقاف (مختصرة - تبقى كما في الكود الأصلي)
+// ============================================
+function updateTimerDisplay() {
+const hours = Math.floor(timerRemaining / 3600000);
+const minutes = Math.floor((timerRemaining % 3600000) / 60000);
+const seconds = Math.floor((timerRemaining % 60000) / 1000);
+timerDisplay.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+}
+function startTimer() {
+if (isTimerRunning) return;
+const hours = parseInt(timerHours.value) || 0;
+const minutes = parseInt(timerMinutes.value) || 0;
+const seconds = parseInt(timerSeconds.value) || 0;
+if (hours === 0 && minutes === 0 && seconds === 0) { showMessage("⚠️ الرجاء تحديد وقت أكبر من صفر", 'error'); return; }
+timerRemaining = (hours * 3600 + minutes * 60 + seconds) * 1000;
+if (timerRemaining <= 0) { showMessage("⚠️ الرجاء تحديد وقت صالح", 'error'); return; }
+isTimerRunning = true;
+timerStartBtn.innerHTML = "⏸️ إيقاف مؤقت";
+timerStartBtn.classList.remove("start");
+timerStartBtn.classList.add("pause");
+timerPauseBtn.disabled = false;
+timerResetBtn.disabled = true;
+timerHours.disabled = true;
+timerMinutes.disabled = true;
+timerSeconds.disabled = true;
+timerInterval = setInterval(() => {
+timerRemaining -= 1000;
+if (timerRemaining <= 0) {
+clearInterval(timerInterval);
+timerRemaining = 0;
+isTimerRunning = false;
+triggerTimerAlarm();
+timerStartBtn.innerHTML = "▶️ ابدأ";
+timerStartBtn.classList.remove("pause");
+timerStartBtn.classList.add("start");
+timerPauseBtn.disabled = true;
+timerResetBtn.disabled = false;
+timerHours.disabled = false;
+timerMinutes.disabled = false;
+timerSeconds.disabled = false;
+updateTimerDisplay();
+return;
+}
+updateTimerDisplay();
+}, 1000);
+}
+function pauseTimer() {
+if (!isTimerRunning) return;
+clearInterval(timerInterval);
+isTimerRunning = false;
+timerStartBtn.innerHTML = "▶️ استئناف";
+timerStartBtn.classList.remove("pause");
+timerStartBtn.classList.add("start");
+timerPauseBtn.disabled = true;
+timerResetBtn.disabled = false;
+}
+function resetTimer() {
+clearInterval(timerInterval);
+isTimerRunning = false;
+timerHours.value = 0;
+timerMinutes.value = 1;
+timerSeconds.value = 0;
+timerRemaining = 60000;
+timerStartBtn.innerHTML = "▶️ ابدأ";
+timerStartBtn.classList.remove("pause");
+timerStartBtn.classList.add("start");
+timerPauseBtn.disabled = true;
+timerResetBtn.disabled = false;
+timerHours.disabled = false;
+timerMinutes.disabled = false;
+timerSeconds.disabled = false;
+updateTimerDisplay();
+}
+function triggerTimerAlarm() {
+try { initAudioContext(); playSound({type:'beep',freq:800,duration:0.3}, 0.8); if (navigator.vibrate) navigator.vibrate([1000,500,1000]); } catch (e) { playFallbackSound(); }
+showAppNotification("⏰ منبه العد التنازلي", {
+body: "انتهى وقت العد التنازلي!",
+icon: "https://cdn-icons-png.flaticon.com/512/2910/2910762.png",
+requireInteraction: true,
+silent: false
+});
+speakReminder("انتهى وقت العد التنازلي");
+showMessage("⏰ انتهى العد التنازلي! اضغط على إعادة للبدء من جديد", 'success');
+}
+function updateStopwatchDisplay() {
+const totalSeconds = Math.floor(stopwatchElapsedTime / 1000);
+const hours = Math.floor(totalSeconds / 3600);
+const minutes = Math.floor((totalSeconds % 3600) / 60);
+const seconds = totalSeconds % 60;
+const milliseconds = Math.floor((stopwatchElapsedTime % 1000) / 10);
+stopwatchDisplay.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${milliseconds.toString().padStart(2, '0')}`;
+}
+function startStopwatch() {
+if (isStopwatchRunning) return;
+isStopwatchRunning = true;
+stopwatchStartTime = Date.now() - stopwatchElapsedTime;
+stopwatchInterval = setInterval(() => {
+stopwatchElapsedTime = Date.now() - stopwatchStartTime;
+updateStopwatchDisplay();
+}, 10);
+stopwatchStartBtn.innerHTML = "⏸️ إيقاف مؤقت";
+stopwatchStartBtn.classList.remove("start");
+stopwatchStartBtn.classList.add("pause");
+stopwatchPauseBtn.disabled = false;
+stopwatchResetBtn.disabled = true;
+stopwatchLapBtn.disabled = false;
+}
+function pauseStopwatch() {
+if (!isStopwatchRunning) return;
+clearInterval(stopwatchInterval);
+isStopwatchRunning = false;
+stopwatchStartBtn.innerHTML = "▶️ استئناف";
+stopwatchStartBtn.classList.remove("pause");
+stopwatchStartBtn.classList.add("start");
+stopwatchPauseBtn.disabled = true;
+stopwatchResetBtn.disabled = false;
+stopwatchLapBtn.disabled = true;
+}
+function resetStopwatch() {
+clearInterval(stopwatchInterval);
+isStopwatchRunning = false;
+stopwatchElapsedTime = 0;
+laps = [];
+stopwatchStartBtn.innerHTML = "▶️ ابدأ";
+stopwatchStartBtn.classList.remove("pause");
+stopwatchStartBtn.classList.add("start");
+stopwatchPauseBtn.disabled = true;
+stopwatchResetBtn.disabled = false;
+stopwatchLapBtn.disabled = true;
+lapsContainer.innerHTML = '';
+updateStopwatchDisplay();
+}
+function lapStopwatch() {
+if (!isStopwatchRunning) return;
+const lapTime = new Date(stopwatchElapsedTime).toISOString().substr(11, 11);
+laps.unshift(lapTime);
+if (laps.length > 10) laps.pop();
+renderLaps();
+}
+function renderLaps() {
+lapsContainer.innerHTML = '';
+laps.forEach((lap, index) => {
+const lapItem = document.createElement('div');
+lapItem.className = 'lap-item';
+lapItem.innerHTML = `<span>لفّة ${laps.length - index}</span><span class="lap-time">${lap}</span>`;
+lapsContainer.appendChild(lapItem);
+});
+}
+function setTimerFromStopwatch() {
+if (stopwatchElapsedTime <= 0) { showMessage("⚠️ ابدأ ساعة الإيقاف أولاً لتحديد وقت", 'error'); return; }
+const totalSeconds = Math.floor(stopwatchElapsedTime / 1000);
+const hours = Math.floor(totalSeconds / 3600);
+const minutes = Math.floor((totalSeconds % 3600) / 60);
+const seconds = totalSeconds % 60;
+switchTab('timer');
+timerHours.value = hours;
+timerMinutes.value = minutes;
+timerSeconds.value = seconds;
+timerRemaining = stopwatchElapsedTime;
+updateTimerDisplay();
+showMessage(`✓ تم تعيين المنبه لمدة ${hours}س ${minutes}د ${seconds}ث`, 'success');
+}
+// ============================================
+// دوال أخرى (تصدير/استيراد/تصفية - مختصرة)
+// ============================================
+function exportReminders() {
+try {
+const exportData = reminders.map(r => ({...r, exportId: r.id, exportDate: new Date().toISOString()}));
+const dataStr = JSON.stringify(exportData, null, 2);
+const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+const exportFileDefaultName = 'reminders-backup-' + new Date().toISOString().slice(0,10) + '.json';
+const linkElement = document.createElement('a');
+linkElement.setAttribute('href', dataUri);
+linkElement.setAttribute('download', exportFileDefaultName);
+linkElement.click();
+showMessage("✓ تم تصدير المواعيد بنجاح", 'success');
+} catch (e) {
+console.error("خطأ في التصدير:", e);
+showMessage("❌ خطأ في التصدير", 'error');
+}
+}
+async function importReminders(input) {
+if (input.files && input.files[0]) {
+try {
+const file = input.files[0];
+const reader = new FileReader();
+reader.onload = async (e) => {
+try {
+const importedReminders = JSON.parse(e.target.result);
+if (!Array.isArray(importedReminders)) throw new Error("بيانات غير صالحة");
+let importedCount = 0;
+for (const rem of importedReminders) {
+if (rem.done && new Date(rem.time) < new Date(Date.now() - 7*24*60*60*1000)) continue;
+const newReminder = {
+id: Date.now() + Math.floor(Math.random() * 10000),
+title: rem.title || 'موعد مستورد',
+time: rem.time || formatLocalDateTime(new Date(Date.now() + 60000)),
+note: rem.note || '',
+sound: rem.sound || { name: "جرس كلاسيكي", type: "beep", freq: 800, duration: 0.3 },
+repeat: rem.repeat || 'none',
+category: rem.category || 'other',
+done: rem.done || false
+};
+reminders.push(newReminder);
+await saveReminderToDB(newReminder);
+importedCount++;
+}
+input.value = '';
+showMessage(`✓ تم استيراد ${importedCount} موعد بنجاح`, 'success');
+show();
+} catch (e) {
+console.error("خطأ في معالجة الملف:", e);
+showMessage("❌ ملف غير صالح أو تالف", 'error');
+}
+};
+reader.readAsText(file);
+} catch (e) {
+console.error("خطأ في الاستيراد:", e);
+showMessage("❌ خطأ في استيراد المواعيد", 'error');
+}
+}
+}
+function filterReminders() { show(); }
+function setFilter(filter) {
+currentFilter = filter;
+document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+event.target.classList.add('active');
+show();
+}
+function setSort(sortType) {
+currentSort = sortType;
+document.querySelectorAll('.sort-btn').forEach(btn => btn.classList.remove('active'));
+event.target.classList.add('active');
+show();
+}
+function snoozeReminder(minutes) {
+if (!snoozingReminder) return;
+const newTime = new Date(snoozingReminder.time);
+newTime.setMinutes(newTime.getMinutes() + minutes);
+snoozingReminder.time = formatLocalDateTime(newTime);
+snoozingReminder.done = false;
+saveReminderToDB(snoozingReminder);
+document.getElementById('snoozeModal').style.display = 'none';
+snoozingReminder = null;
+if (navigator.vibrate) navigator.vibrate(0);
+showMessage(`⏰ تم تأجيل "${snoozingReminder?.title || 'الموعد'}" لمدة ${minutes} دقائق`, 'success');
+show();
+}
+function closeSnoozeModal() {
+document.getElementById('snoozeModal').style.display = 'none';
+snoozingReminder = null;
+if (navigator.vibrate) navigator.vibrate(0);
+}
+async function requestNotificationPermission() {
+if ("Notification" in window) {
+try {
+document.getElementById('permissionBanner').classList.remove('active');
+if (Notification.permission !== "granted" && Notification.permission !== "denied") {
+const permission = await Notification.requestPermission();
+if (permission === "granted") {
+showMessage("✓ تم تفعيل الإشعارات بنجاح!", 'success');
+localStorage.setItem('notificationPermissionRequested', 'true');
+} else {
+showMessage("⚠️ تم رفض صلاحية الإشعارات. لن تتلقى تنبيهات عند إغلاق التطبيق.", 'warning');
+}
+} else if (Notification.permission === "granted") {
+showMessage("✓ الإشعارات مفعلة مسبقًا", 'success');
+}
+} catch (e) {
+console.error("خطأ في طلب صلاحية الإشعارات:", e);
+showMessage("❌ حدث خطأ أثناء طلب الصلاحية", 'error');
+}
+}
+}
+async function registerServiceWorker() {
+if ('serviceWorker' in navigator && 'PushManager' in window) {
+try {
+const swCode = `
+self.addEventListener('install', (event) => { self.skipWaiting(); });
+self.addEventListener('activate', (event) => { event.waitUntil(clients.claim()); });
+self.addEventListener('notificationclick', (event) => {
+event.notification.close();
+event.waitUntil(clients.matchAll({type: 'window'}).then((clientList) => {
+for (const client of clientList) {
+if (client.url === '/' && 'focus' in client) return client.focus();
+}
+if (clients.openWindow) return clients.openWindow('/');
+}));
+});
+`;
+const blob = new Blob([swCode], {type: 'application/javascript'});
+const swURL = URL.createObjectURL(blob);
+swRegistration = await navigator.serviceWorker.register(swURL, {scope: '/'});
+console.log('Service Worker مسجل:', swRegistration.scope);
+updateSWStatus();
+window.addEventListener('beforeinstallprompt', (e) => {
+e.preventDefault();
+deferredPrompt = e;
+setTimeout(() => {
+if (!localStorage.getItem('installPromptShown')) {
+document.getElementById('installBanner').classList.add('active');
+localStorage.setItem('installPromptShown', 'true');
+}
+}, 5000);
+});
+window.addEventListener('appinstalled', () => {
+document.getElementById('installBanner').classList.remove('active');
+deferredPrompt = null;
+showMessage("✓ تم تثبيت التطبيق بنجاح!", 'success');
+});
+} catch (error) {
+console.error('فشل تسجيل Service Worker:', error);
+updateSWStatus(false);
+}
+}
+}
+function updateSWStatus(isActive = true) {
+const swStatus = document.getElementById("swStatus");
+if (isActive && swRegistration) {
+swStatus.innerHTML = `<span class="sw-active">✅ نظام الإشعارات نشط! ستتلقى تنبيهات حتى عند إغلاق التطبيق</span>`;
+if (!notificationPermissionRequested && Notification.permission !== 'granted') {
+setTimeout(() => { document.getElementById('permissionBanner').classList.add('active'); }, 3000);
+}
+} else {
+swStatus.innerHTML = `<span class="sw-inactive">⚠️ Service Worker غير نشط. الإشعارات لن تعمل عند إغلاق التطبيق.</span>`;
+}
+}
+function installApp() {
+if (deferredPrompt) {
+deferredPrompt.prompt();
+deferredPrompt.userChoice.then((choiceResult) => {
+if (choiceResult.outcome === 'accepted') console.log('تم تثبيت التطبيق');
+deferredPrompt = null;
+document.getElementById('installBanner').classList.remove('active');
+});
+} else {
+showMessage("ℹ️ التطبيق مثبت بالفعل أو المتصفح لا يدعم التثبيت", 'info');
+}
+}
+// ============================================
+// التهيئة الأولية الكاملة
+// ============================================
+async function init() {
+const now = new Date();
+const year = now.getFullYear();
+const month = String(now.getMonth() + 1).padStart(2, '0');
+const day = String(now.getDate()).padStart(2, '0');
+now.setMinutes(now.getMinutes() + 1);
+const hours = String(now.getHours()).padStart(2, '0');
+const minutes = String(now.getMinutes()).padStart(2, '0');
+dateInput.value = `${year}-${month}-${day}`;
+timeInput.value = `${hours}:${minutes}`;
+dateInput.min = `${year}-${month}-${day}`;
+updateMinTime();
+loadDefaultRingtones();
+if (!localStorage.getItem("lastCheckTime")) {
+localStorage.setItem("lastCheckTime", now.toISOString());
+}
+try {
+await initDatabase();
+reminders = await loadRemindersFromDB();
+console.log("تم تحميل المواعيد:", reminders.length);
+} catch (e) {
+console.error("فشل تهيئة قاعدة البيانات:", e);
+showMessage("⚠️ حدث خطأ في تهيئة التخزين. سيتم استخدام الوضع الأساسي.", 'warning');
+reminders = JSON.parse(localStorage.getItem("reminders")) || [];
+}
+await registerServiceWorker();
+setTimeout(checkMissedReminders, 1000);
+setInterval(() => {
+if (isTabActive) {
+show();
+localStorage.setItem("lastCheckTime", new Date().toISOString());
+}
+}, 10000);
+updateTimerDisplay();
+updateStopwatchDisplay();
+dateInput.addEventListener('change', updateMinTime);
+document.body.addEventListener('click', initAudioContext, { once: true });
+window.addEventListener('click', (e) => {
+if (e.target === document.getElementById('snoozeModal')) closeSnoozeModal();
+});
+// تهيئة السحب والتمرير
+initSwipeGestures();
+initTabScrolling();
+show();
+}
+window.addEventListener('beforeunload', (e) => {
+if (recording) {
+e.preventDefault();
+e.returnValue = '';
+}
+});
+window.addEventListener('DOMContentLoaded', init);
+</script>
+<script>
+const manifest = {
+"name": "تطبيق التذكير المتكامل",
+"short_name": "تذكير",
+"description": "تطبيق عربي لإدارة المواعيد والتذكيرات مع دعم كامل للإشعارات حتى عند إغلاق التطبيق",
+"start_url": "/",
+"display": "standalone",
+"background_color": "#667eea",
+"theme_color": "#667eea",
+"icons": [
+{
+"src": "https://cdn-icons-png.flaticon.com/512/2910/2910762.png",
+"sizes": "192x192",
+"type": "image/png"
+},
+{
+"src": "https://cdn-icons-png.flaticon.com/512/2910/2910762.png",
+"sizes": "512x512",
+"type": "image/png"
+}
+],
+"permissions": ["notifications"]
+};
+const manifestURL = URL.createObjectURL(new Blob([JSON.stringify(manifest)], {type: 'application/json'}));
+document.querySelector('link[rel="manifest"]').setAttribute('href', manifestURL);
+</script>
+</body>
+</html>
